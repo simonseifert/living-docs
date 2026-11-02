@@ -59,27 +59,27 @@ reach doctor                what works right now, with each vendor's live balanc
 
 | Question | Use |
 |---|---|
-| Who is this person / company? | `intel` (`intel linkedin <url>` for one LinkedIn profile, corpus first) |
-| What does an account publish, what works, how does it compare? | corpus, via `intel content ...` (stored, reusable, audited) |
+| Who is this person / company? | `corpus` (`corpus linkedin <url>` for one LinkedIn profile, corpus first) |
+| What does an account publish, what works, how does it compare? | corpus, via `corpus ...` (stored, reusable, audited) |
 | A quick one-off look: a page, a few recent posts, a transcript | `reach` |
 
 | Platform | Preferred vendor, cost | Fallback | Commands |
 |---|---|---|---|
-| LinkedIn profile / company | HarvestAPI, $0.004 per lookup | Apify actor | `reach linkedin`, `intel linkedin` |
-| LinkedIn posts | HarvestAPI, $0.004 per page of ~100 | Apify actor | `reach linkedin posts`, `intel content` |
-| Instagram posts | ScrapeCreators, 1 credit (~$0.002) per 12 posts | Apify actor | `reach instagram`, `intel content` |
-| TikTok videos | ScrapeCreators, 1 credit per 10 | none | `reach tiktok`, `intel content` |
-| Facebook page posts | ScrapeCreators, 1 credit per 3 | none | `reach facebook-page`, `intel content` |
-| YouTube | yt-dlp, free | | `reach yt`, `intel content` (Shorts) |
+| LinkedIn profile / company | HarvestAPI, $0.004 per lookup | Apify actor | `reach linkedin`, `corpus linkedin` |
+| LinkedIn posts | HarvestAPI, $0.004 per page of ~100 | Apify actor | `reach linkedin posts`, `corpus` |
+| Instagram posts | ScrapeCreators, 1 credit (~$0.002) per 12 posts | Apify actor | `reach instagram`, `corpus` |
+| TikTok videos | ScrapeCreators, 1 credit per 10 | none | `reach tiktok`, `corpus` |
+| Facebook page posts | ScrapeCreators, 1 credit per 3 | none | `reach facebook-page`, `corpus` |
+| YouTube | yt-dlp, free | | `reach yt`, `corpus` (Shorts) |
 | Google Maps reviews | **unsupported**: Bright Data returned 0 reviews and 1 billed error record on both live runs (2026-10-22/23: "Sign in modal hides the Reviews", then a timeout on the sort menu; Google's signed-out limited view) | none | `reach reviews` refuses (exit 5) unless `REACH_BD_REVIEWS=1`; exits 1 when a run returns only error records |
 | Reddit, public X | Apify actors | | `reach reddit`, `reach x-public` |
 
 **Balances:** `reach doctor` shows HarvestAPI dollars, ScrapeCreators credits, the Apify
-plan/cap and whether Bright Data accepts jobs (all free reads); `intel content health`
+plan/cap and whether Bright Data accepts jobs (all free reads); `corpus health`
 checks the corpus pipeline. Check before a large job and whenever a result looks empty.
 
 **Every result states its source and cost.** `reach` prints `reach: served by <vendor>`
-and `charged $X` / `N credit(s)` on stderr; `intel` prints `# source: <vendor> (paid,
+and `charged $X` / `N credit(s)` on stderr; `corpus` prints `# source: <vendor> (paid,
 $X), as of <date>` (`vendor` and `cost_usd` in `--json`). Carry vendor, cost and as-of
 date into whatever you hand back. A private or missing target does not fall back to a
 second vendor (it would bill for the same miss). `REACH_PAGES=1..5` (default 1) caps
