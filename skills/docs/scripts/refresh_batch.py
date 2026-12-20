@@ -1266,7 +1266,8 @@ def process(sec, dry):
         return res
     res["model_ok"] = True
     new = verdict.get("updated_section") or ""
-    if verdict.get("changed"):
+    # The model sometimes says "changed" and hands back identical text: that is "same".
+    if verdict.get("changed") and new.strip() != old.strip():
         res["summary"] = str(verdict.get("summary", ""))[:120]
         ratio = len(new.strip()) / max(len(old.strip()), 1)
         if not new.strip() or ratio > 2 or ratio < 0.4:
