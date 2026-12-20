@@ -317,6 +317,8 @@ def selftest_selection():
         ("queued, then discarded -> held two weeks", bool(held(sec, att(outcome="queued", last=ago(10)), day, none))),
         ("Ollama outage is not the section's fault", two == 2),
         ("success clears the count", a == {}),
+        ("Source map link found in the brief", linked_in("https://www.x.dev/docs/", "see x.dev/docs for")
+         and not linked_in("https://x.dev/other", "see x.dev/docs for")),
         ("index page recognised", is_index("https://x.dev/llms.txt") and not is_index("https://x.dev/pricing")),
         ("npm package page read from the registry",
          canonical_url("https://www.npmjs.com/package/@linear/sdk") == "https://registry.npmjs.org/@linear%2Fsdk"),
@@ -671,6 +673,25 @@ def is_registry(url):
 def is_index(url):
     """Link lists (llms.txt). They hold no facts to compare, only that they exist."""
     return url.lower().split("?")[0].split("#")[0].endswith(("/llms.txt", "/llms-full.txt", "/sitemap.xml"))
+
+
+def linked_in(url, text):
+    """The brief links this source (scheme, www and a trailing slash ignored)."""
+    bare = re.sub(r"^https?://(www\.)?", "", url.split("#")[0]).rstrip("/")
+    return len(bare) > 4 and bare in text
+
+
+def prune_fixed(attempts, stale, tools):
+    """Forget failures of sections that are fresh again (someone fixed them by hand)
+    or no longer exist. The job only tries stale sections, so a fresh one with a
+    failure on record was fixed outside the job."""
+    keep = {}
+    for t in tools:
+        for s in tool_sections(stale, t):
+            keep[f"{t}/{s['name']}"] = s["stale"]
+    for key in list(attempts):
+        if not keep.get(key, False):
+            del attempts[key]
 
 
 def canonical_url(url):
@@ -1217,8 +1238,9 @@ def process(sec, dry):
     if not fetch_ok(fetched):
         res["outcome"] = "fetch-failed"
         return res
-    if index:
-        # The only claim is "the index lives here", and it just loaded.
+    if index or (links_only and h is not None and linked_in(sec["url"], text)):
+        # The only claim is "this source lives here" (an index page, or a link in the
+        # brief's Source map), and it just loaded.
         res["outcome"] = "link-ok"
         res["restamp"] = True
         if not dry:
@@ -1429,6 +1451,8 @@ def main(argv):
     first = list(dict.fromkeys(b["tool"] for b in bumps))
     sys.stdout.reconfigure(line_buffering=True)   # progress visible in the journal
     attempts = load_attempts()
+    if not a.tool:
+        prune_fixed(attempts, stale, tools)
     picked, moved, elig, skipped = select(stale, detect, tools, bool(a.tool), a.max, a.all_tools, first, attempts)
     for b in bumps:
         print(f"major release: {b['tool']} {b['new_version']} ({b.get('source', '?')}), its sections go first")
