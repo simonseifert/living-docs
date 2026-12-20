@@ -16,7 +16,7 @@ One curated brief per tool, on disk, kept fresh: features, pricing, changelog, s
 ## Answering a question about a tool (the common case)
 
 1. **Search, do not load.** `docs-search "<terms>" --tool <tool>` returns the few relevant passages from the brief and its raw `full/` dumps. Read a whole `brief.md` only when you need the overview; never load a `full/` file wholesale.
-2. **Check freshness of what you rely on.** `python3 ${CLAUDE_SKILL_DIR}/scripts/stale.py <tool>`. If the section you are answering from is stale and the fact could have moved (price, version, limit), say so, verify it live, and patch the brief (`references/refresh.md`). Old-but-stable facts (concepts, recipes) are fine.
+2. **Check freshness of what you rely on.** `python3 ${CLAUDE_SKILL_DIR}/scripts/stale.py <tool>`. If the section you are answering from is stale (marked `!`; live status pages are never kept) and the fact could have moved (price, version, limit), say so, verify it live, and patch the brief (`references/refresh.md`). Old-but-stable facts (concepts, recipes) are fine.
 3. **Answer from the brief and say so** ("per the local n8n brief, verified 2026-10-22"). Gotchas and operator-rule callouts at the top of a brief are binding.
 
 No brief for the tool, and the task is real work against it? Build one (`references/build.md`). A one-off trivia question does not justify a build.
@@ -30,7 +30,7 @@ No brief for the tool, and the task is real work against it? Build one (`referen
 /docs refresh <tool> --section pricing,changelog | --all
 /docs search <query> [--tool T]  # full-text search, same as `docs-search`
 /docs absorb                     # file facts flagged in the vault into briefs (references/automation.md)
-/docs review                     # work through _review/: changes the nightly job proposed but did not apply
+/docs review                     # work through _review/ (proposed changes) and _state/needs-human.md (broken sources)
 /docs --stale | --lint           # per-section staleness | manifest health (scripts/stale.py)
 /docs eval                       # score briefs against _eval/questions.yaml (scripts/eval.py, free)
 /docs list                       # INDEX.md

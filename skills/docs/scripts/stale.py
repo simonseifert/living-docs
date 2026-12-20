@@ -149,35 +149,59 @@ def check_tool(tool_dir):
     return {"tool": tool, "rows": rows}
 
 
+def is_live(name):
+    """Live status pages are looked up when needed, never kept fresh in a brief."""
+    return "status" in str(name).lower()
+
+
+def well_overdue(row):
+    """More than twice past its limit and over a month old, or never fetched."""
+    _, _, age, over, is_stale = row
+    if not is_stale:
+        return False
+    if over is None:
+        return True
+    days, ttl = age.rstrip("d").split("/")
+    return int(days) > 2 * int(ttl) and int(days) > 30
+
+
 def summary(tool_dirs):
-    """Print a 2-3 line library status. Live status sections are ignored."""
+    """Print a short library status. Live status sections are ignored.
+
+    "Stale" alone is useless here: one section a day over its limit marks a brief
+    stale, so it read "101 of 101". The count that matters is well_overdue().
+    """
     results = [r for r in (check_tool(d) for d in tool_dirs) if r]
-    worst, n_stale = [], 0
+    total = late = 0
+    worst = []
     for r in results:
-        rows = [row for row in r["rows"] if row[4] and "status" not in row[0].lower()]
-        if not rows:
-            continue
-        n_stale += len(rows)
-        over = max((row[3] if row[3] is not None else 10**6) for row in rows)
-        worst.append((over, r["tool"]))
-    worst.sort(reverse=True)
-    tools_stale = len(worst)
-    print(f"Library: {len(results)} briefs at {LIB}; {tools_stale} have stale content "
-          f"sections ({n_stale} total).")
-    if worst:
-        top = ", ".join(f"{t} ({'never fetched' if o >= 10**6 else f'{o}d over'})"
-                        for o, t in worst[:5])
-        print(f"Most overdue: {top}.")
-    review = sorted((LIB / "_review").glob("*.md")) if (LIB / "_review").exists() else []
+        rows = [row for row in r["rows"] if not is_live(row[0])]
+        old = [row for row in rows if well_overdue(row)]
+        total += len(rows)
+        late += sum(1 for row in rows if row[4]) - len(old)
+        if old:
+            worst.append((len(old), len(rows), r["tool"]))
+    n_old = sum(w[0] for w in worst)
+    print(f"Library: {len(results)} briefs at {LIB}. Sections: {total - late - n_old} of {total} "
+          f"fresh, {late} slightly late, {n_old} well out of date (over twice their limit, in "
+          f"{len(worst)} briefs). Check one tool with stale.py <tool>.")
+    review = sorted((LIB / "_review").glob("*.md"))
     if review:
         print(f"{len(review)} proposed change(s) waiting in _review/ (run /docs review).")
     state = LIB / "_state"
+    try:
+        stuck = (state / "needs-human.md").read_text().split("(", 1)[1].split(")")[0]
+        if stuck != "0":
+            print(f"{stuck} section(s) the nightly job cannot check by itself (_state/needs-human.md).")
+    except (OSError, IndexError):
+        pass
     runs = sorted(state.glob("refresh-*.json")) if state.exists() else []
     if runs:
         try:
             last = json.loads(runs[-1].read_text())
             print(f"Last auto-refresh: {runs[-1].stem[8:]} "
-                  f"({last.get('checked', '?')} checked, {last.get('changed', '?')} changed).")
+                  f"({sum(1 for r in last.get('results', []) if r.get('restamp'))} of "
+                  f"{len(last.get('results', []))} tried were verified, {last.get('changed', '?')} changed).")
         except Exception:
             pass
     return 0
@@ -251,11 +275,14 @@ def main(argv):
 
     any_stale = False
     for r in results:
-        stale = [row for row in r["rows"] if row[4]]
+        stale = [row for row in r["rows"] if row[4] and not is_live(row[0])]
         any_stale = any_stale or bool(stale)
         flag = "STALE" if stale else "fresh"
         print(f"\n{r['tool']}  [{flag}]")
         for name, status, age, over, is_stale in r["rows"]:
+            if is_live(name):
+                print(f"    {name:<14} {'live':>10}  (look it up when needed)")
+                continue
             mark = "  !" if is_stale else "   "
             extra = "" if status == "ok" else f"  ({status})"
             print(f"{mark} {name:<14} {age:>10}{extra}")

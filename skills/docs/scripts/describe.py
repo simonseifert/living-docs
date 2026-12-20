@@ -5,7 +5,8 @@ Agents decide whether to load /docs from the skill listing alone. A generic
 "use it when the task is about a tool" loses to WebSearch, because the agent
 cannot see that a curated brief for *this* tool exists. So the listing names
 them. Claude Code truncates description + when_to_use at 1,536 characters, so
-tools are ordered by last brief change (most active first) and the tail is cut
+tools are ordered by real use in the last 90 days, then by the last brief change
+made by a person (the nightly job's own commits used to shuffle the list), and the tail is cut
 with "+N more" when the library outgrows the cap.
 
 Usage:
@@ -38,13 +39,20 @@ def tools_by_activity():
 
     def last_change(t):
         try:
-            out = subprocess.run(["git", "-C", str(LIB), "log", "-1", "--format=%ct", "--", t],
+            out = subprocess.run(["git", "-C", str(LIB), "log", "-1", "--format=%ct",
+                                  "--invert-grep", "--grep=^docs: auto-refresh", "--", t],
                                  capture_output=True, text=True, timeout=10).stdout.strip()
             return int(out or 0)
         except Exception:
             return int((LIB / t / "brief.md").stat().st_mtime)
 
-    return sorted(tools, key=last_change, reverse=True)
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from refresh_batch import tool_usage
+        used = tool_usage(tools, days=90)
+    except Exception:
+        used = {}
+    return sorted(tools, key=lambda t: (used.get(t, 0), last_change(t)), reverse=True)
 
 
 def build(description_len):
