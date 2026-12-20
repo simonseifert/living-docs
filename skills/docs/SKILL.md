@@ -50,7 +50,7 @@ No brief for the tool, and the task is real work against it? Build one (`referen
 3. **Secrets are placeholders, always** (`pit-xxxx`, `<locationId>`, `<api-key>`). The library is git-tracked.
 4. **Preserve operator rules.** If the user has a standing rule about a tool (for example "this CRM is manual-only, never let an agent write to a live account"), reproduce it as a prominent callout at the top of that tool's brief. Briefs are reference, not an automation green-light.
 5. **Every stale-able fact has a source and a date** in `sources.yaml`; otherwise mark it `unverified`. Never bypass an auth wall.
-6. **Proactive yes, global hook no.** Opening or patching a brief because the task is genuinely about tool X is right. Never wire this into a session-start hook or always-loaded import: the prior version died from firing on every session (`references/design-rationale.md`).
+6. **Proactive yes, global hook no.** Opening or patching a brief because the task is genuinely about tool X is right. Never wire this into a session-start hook or always-loaded import: the prior version died from firing on every session (`references/design-rationale.md`). The one allowed always-loaded piece is a two-line rule file (`~/.claude/rules/docs-search.md`) that says to run `docs-search` before searching the web; it costs a few tokens and runs nothing.
 
 ## References (load on demand)
 
