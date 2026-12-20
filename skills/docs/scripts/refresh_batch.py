@@ -390,7 +390,7 @@ def load_attempts():
     except (OSError, ValueError):
         pass
     out = {}
-    for f in sorted(ATTEMPTS.parent.glob("refresh-*.json")):
+    for f in sorted(ATTEMPTS.parent.glob("refresh-*.json"), key=lambda f: (f.stem[8:18], f.stem[19:] or "0000")):
         try:
             log = json.loads(f.read_text())
             for r in log["results"]:

@@ -165,6 +165,11 @@ def well_overdue(row):
     return int(days) > 2 * int(ttl) and int(days) > 30
 
 
+def _run_key(f):
+    """refresh-2026-12-20.json (old, one per day) sorts before refresh-2026-12-20-2129.json."""
+    return (f.stem[8:18], f.stem[19:] or "0000")
+
+
 def summary(tool_dirs):
     """Print a short library status. Live status sections are ignored.
 
@@ -195,7 +200,7 @@ def summary(tool_dirs):
             print(f"{stuck} section(s) the nightly job cannot check by itself (_state/needs-human.md).")
     except (OSError, IndexError):
         pass
-    runs = sorted(state.glob("refresh-*.json")) if state.exists() else []
+    runs = sorted(state.glob("refresh-*.json"), key=_run_key) if state.exists() else []
     if runs:
         try:
             last = json.loads(runs[-1].read_text())
